@@ -1,0 +1,665 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Fridge Receipt — AI Recipe Generator</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Space+Mono:wght@400;700&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --paper:#EDE7DA;
+    --card:#FFFDF8;
+    --ink:#201C16;
+    --ink-soft:#6B6559;
+    --stamp:#C1442D;
+    --fresh:#3F6B4B;
+    --mustard:#B98A22;
+    --line:#D9D2C0;
+  }
+
+  *{box-sizing:border-box;}
+
+  body{
+    margin:0;
+    background:var(--paper);
+    background-image:
+      radial-gradient(circle at 1px 1px, rgba(32,28,22,0.05) 1px, transparent 0);
+    background-size: 18px 18px;
+    color:var(--ink);
+    font-family:'Inter',sans-serif;
+    min-height:100vh;
+    padding:48px 20px 80px;
+  }
+
+  .wrap{
+    max-width:960px;
+    margin:0 auto;
+  }
+
+  header{
+    text-align:center;
+    margin-bottom:40px;
+  }
+
+  .eyebrow{
+    font-family:'Space Mono',monospace;
+    font-size:12px;
+    letter-spacing:0.14em;
+    text-transform:uppercase;
+    color:var(--stamp);
+    display:inline-block;
+    border:1px solid var(--stamp);
+    padding:3px 10px;
+    border-radius:2px;
+    margin-bottom:14px;
+    transform:rotate(-1deg);
+  }
+
+  h1{
+    font-family:'Space Mono',monospace;
+    font-size:clamp(28px,4vw,42px);
+    margin:0 0 8px;
+    letter-spacing:-0.01em;
+  }
+
+  header p{
+    color:var(--ink-soft);
+    font-size:15px;
+    margin:0;
+  }
+
+  .layout{
+    display:grid;
+    grid-template-columns:1fr 1fr;
+    gap:36px;
+    align-items:start;
+  }
+
+  @media (max-width:760px){
+    .layout{grid-template-columns:1fr;}
+  }
+
+  /* ---------- LEFT: notepad ---------- */
+  .pad{
+    background:var(--card);
+    border:1px solid var(--line);
+    border-radius:2px;
+    padding:28px 26px 26px;
+    box-shadow:0 1px 0 var(--line), 0 14px 26px -18px rgba(32,28,22,0.35);
+    position:relative;
+  }
+
+  .pad::before{
+    content:"";
+    position:absolute;
+    left:38px; top:0; bottom:0;
+    width:1px;
+    background:#E7C9C0;
+  }
+
+  .pad-label{
+    font-family:'Space Mono',monospace;
+    font-size:12px;
+    text-transform:uppercase;
+    letter-spacing:0.1em;
+    color:var(--ink-soft);
+    margin:0 0 14px 24px;
+  }
+
+  .chip-field{
+    display:flex;
+    flex-wrap:wrap;
+    gap:8px;
+    min-height:44px;
+    margin:0 0 14px 24px;
+  }
+
+  .chip{
+    display:flex;
+    align-items:center;
+    gap:6px;
+    background:#EAF2EC;
+    color:var(--fresh);
+    border:1px solid #CFE1D5;
+    font-size:13px;
+    font-weight:600;
+    padding:6px 8px 6px 12px;
+    border-radius:999px;
+  }
+
+  .chip button{
+    all:unset;
+    cursor:pointer;
+    line-height:0;
+    color:var(--fresh);
+    opacity:0.6;
+    padding:2px;
+  }
+  .chip button:hover{opacity:1;}
+
+  .input-row{
+    display:flex;
+    gap:8px;
+    margin:0 0 20px 24px;
+  }
+
+  input[type="text"]{
+    flex:1;
+    font-family:'Inter',sans-serif;
+    font-size:15px;
+    border:none;
+    border-bottom:1px dashed var(--line);
+    background:transparent;
+    padding:8px 2px;
+    color:var(--ink);
+  }
+  input[type="text"]:focus{
+    outline:none;
+    border-bottom-color:var(--fresh);
+  }
+
+  .add-btn{
+    font-family:'Space Mono',monospace;
+    font-size:13px;
+    background:var(--ink);
+    color:var(--card);
+    border:none;
+    border-radius:2px;
+    padding:0 16px;
+    cursor:pointer;
+  }
+  .add-btn:hover{background:#39332A;}
+
+  .hint{
+    margin:0 0 22px 24px;
+    font-size:12.5px;
+    color:var(--ink-soft);
+  }
+
+  .presets{
+    margin:0 0 22px 24px;
+    display:flex;
+    flex-wrap:wrap;
+    gap:6px;
+  }
+  .preset-btn{
+    font-family:'Inter',sans-serif;
+    font-size:12px;
+    background:transparent;
+    border:1px solid var(--line);
+    color:var(--ink-soft);
+    padding:5px 10px;
+    border-radius:999px;
+    cursor:pointer;
+  }
+  .preset-btn:hover{
+    border-color:var(--ink-soft);
+    color:var(--ink);
+  }
+
+  .generate-btn{
+    margin-left:24px;
+    font-family:'Space Mono',monospace;
+    font-size:14px;
+    font-weight:700;
+    letter-spacing:0.03em;
+    background:var(--stamp);
+    color:#FFF6F2;
+    border:none;
+    padding:14px 22px;
+    border-radius:2px;
+    cursor:pointer;
+    width:calc(100% - 24px);
+    transition:transform 0.06s ease;
+  }
+  .generate-btn:hover{background:#A93A26;}
+  .generate-btn:active{transform:scale(0.99);}
+  .generate-btn:disabled{background:#C9C3B4;cursor:not-allowed;}
+
+  .error-msg{
+    margin:12px 0 0 24px;
+    font-size:13px;
+    color:var(--stamp);
+    display:none;
+  }
+
+  /* ---------- RIGHT: receipt ---------- */
+  .receipt-slot{
+    display:flex;
+    justify-content:center;
+    min-height:200px;
+  }
+
+  .empty-state{
+    align-self:flex-start;
+    margin-top:60px;
+    text-align:center;
+    color:var(--ink-soft);
+    font-family:'Space Mono',monospace;
+    font-size:13px;
+    line-height:1.8;
+  }
+
+  .receipt{
+    background:var(--card);
+    width:100%;
+    max-width:340px;
+    padding:30px 26px 22px;
+    position:relative;
+    transform:rotate(0.6deg);
+    box-shadow:0 18px 34px -20px rgba(32,28,22,0.45);
+    font-family:'Space Mono',monospace;
+    display:none;
+  }
+
+  .receipt.show{display:block;}
+
+  .receipt::before,
+  .receipt::after{
+    content:"";
+    position:absolute;
+    left:0; right:0;
+    height:10px;
+    background:
+      radial-gradient(circle, var(--paper) 5px, transparent 5.5px) 0 0 / 16px 16px;
+  }
+  .receipt::before{ top:-5px; }
+  .receipt::after{ bottom:-5px; }
+
+  .r-stamp{
+    position:absolute;
+    top:20px; right:18px;
+    border:2px solid var(--stamp);
+    color:var(--stamp);
+    font-size:10px;
+    letter-spacing:0.06em;
+    text-transform:uppercase;
+    padding:4px 6px;
+    border-radius:3px;
+    transform:rotate(8deg);
+    opacity:0.85;
+  }
+
+  .r-eyebrow{
+    font-size:11px;
+    letter-spacing:0.12em;
+    text-transform:uppercase;
+    color:var(--ink-soft);
+    margin:0 0 6px;
+  }
+
+  .r-title{
+    font-size:19px;
+    font-weight:700;
+    margin:0 0 14px;
+    line-height:1.3;
+    padding-right:60px;
+  }
+
+  .r-meta{
+    display:flex;
+    gap:14px;
+    font-size:11.5px;
+    color:var(--ink-soft);
+    border-top:1px dashed var(--line);
+    border-bottom:1px dashed var(--line);
+    padding:10px 0;
+    margin-bottom:16px;
+  }
+
+  .r-section-label{
+    font-size:11px;
+    letter-spacing:0.1em;
+    text-transform:uppercase;
+    color:var(--mustard);
+    margin:0 0 8px;
+  }
+
+  .r-ingredients{
+    list-style:none;
+    padding:0;
+    margin:0 0 16px;
+    font-size:13px;
+  }
+  .r-ingredients li{
+    display:flex;
+    justify-content:space-between;
+    gap:12px;
+    padding:3px 0;
+  }
+  .r-ingredients li span:first-child{color:var(--ink);}
+  .r-ingredients li span:last-child{color:var(--ink-soft);}
+
+  .r-steps{
+    padding:0;
+    margin:0 0 18px;
+    font-size:12.5px;
+    line-height:1.7;
+    color:var(--ink);
+  }
+  .r-steps li{
+    margin-bottom:8px;
+    padding-left:4px;
+  }
+
+  .r-note{
+    font-size:11.5px;
+    color:var(--fresh);
+    background:#EAF2EC;
+    border:1px dashed #CFE1D5;
+    padding:8px 10px;
+    border-radius:2px;
+    margin-bottom:18px;
+    line-height:1.5;
+  }
+
+  .barcode{
+    height:34px;
+    background:repeating-linear-gradient(
+      90deg,
+      var(--ink) 0px, var(--ink) 2px,
+      transparent 2px, transparent 4px,
+      var(--ink) 4px, var(--ink) 5px,
+      transparent 5px, transparent 9px
+    );
+    margin-bottom:6px;
+  }
+
+  .r-footer{
+    font-size:10px;
+    letter-spacing:0.08em;
+    text-align:center;
+    color:var(--ink-soft);
+  }
+
+  /* loading */
+  .printing{
+    display:none;
+    font-family:'Space Mono',monospace;
+    font-size:13px;
+    color:var(--ink-soft);
+    text-align:center;
+    margin-top:60px;
+  }
+  .printing.show{display:block;}
+  .dots span{
+    animation:blink 1.4s infinite;
+    animation-fill-mode:both;
+  }
+  .dots span:nth-child(2){animation-delay:0.2s;}
+  .dots span:nth-child(3){animation-delay:0.4s;}
+  @keyframes blink{
+    0%, 80%, 100%{opacity:0.2;}
+    40%{opacity:1;}
+  }
+
+  footer.credit{
+    text-align:center;
+    margin-top:56px;
+    font-size:12px;
+    color:var(--ink-soft);
+    font-family:'Space Mono',monospace;
+  }
+</style>
+</head>
+<body>
+
+<div class="wrap">
+  <header>
+    <span class="eyebrow">no groceries required</span>
+    <h1>Fridge Receipt</h1>
+    <p>Tell it what's in your fridge. It prints you a recipe.</p>
+  </header>
+
+  <div class="layout">
+
+    <!-- LEFT: input pad -->
+    <div class="pad">
+      <p class="pad-label">Ingredients on hand</p>
+
+      <div class="chip-field" id="chipField"></div>
+
+      <div class="input-row">
+        <input type="text" id="ingredientInput" placeholder="e.g. eggs, spinach, leftover rice" autocomplete="off">
+        <button class="add-btn" id="addBtn">Add</button>
+      </div>
+
+      <p class="hint">Press enter or comma to add each item.</p>
+
+      <div class="presets" id="presets"></div>
+
+      <button class="generate-btn" id="generateBtn">Print a recipe →</button>
+      <p class="error-msg" id="errorMsg"></p>
+    </div>
+
+    <!-- RIGHT: receipt output -->
+    <div class="receipt-slot">
+      <div class="empty-state" id="emptyState">
+        — no order yet —<br>
+        add ingredients<br>
+        and pull the lever
+      </div>
+
+      <div class="printing" id="printing">
+        printing your recipe<span class="dots"><span>.</span><span>.</span><span>.</span></span>
+      </div>
+
+      <div class="receipt" id="receipt">
+        <div class="r-stamp" id="rStamp">AI made</div>
+        <p class="r-eyebrow" id="rEyebrow">Today's special</p>
+        <h2 class="r-title" id="rTitle"></h2>
+        <div class="r-meta" id="rMeta"></div>
+
+        <p class="r-section-label">Ingredients</p>
+        <ul class="r-ingredients" id="rIngredients"></ul>
+
+        <p class="r-section-label">Method</p>
+        <ol class="r-steps" id="rSteps"></ol>
+
+        <p class="r-note" id="rNote" style="display:none;"></p>
+
+        <div class="barcode"></div>
+        <p class="r-footer">THANK YOU FOR COOKING</p>
+      </div>
+    </div>
+
+  </div>
+
+  <footer class="credit">built with vanilla html · css · js + api</footer>
+</div>
+
+<script>
+  const chipField = document.getElementById('chipField');
+  const ingredientInput = document.getElementById('ingredientInput');
+  const addBtn = document.getElementById('addBtn');
+  const generateBtn = document.getElementById('generateBtn');
+  const errorMsg = document.getElementById('errorMsg');
+  const emptyState = document.getElementById('emptyState');
+  const printing = document.getElementById('printing');
+  const receipt = document.getElementById('receipt');
+
+  let ingredients = [];
+
+  const presetSets = ['eggs','rice','onion','tomato','paneer','spinach','garlic','leftover chicken','pasta','potato'];
+  const presetsEl = document.getElementById('presets');
+  presetSets.forEach(item => {
+    const b = document.createElement('button');
+    b.className = 'preset-btn';
+    b.textContent = '+ ' + item;
+    b.onclick = () => addIngredient(item);
+    presetsEl.appendChild(b);
+  });
+
+  function renderChips(){
+    chipField.innerHTML = '';
+    ingredients.forEach((ing, i) => {
+      const chip = document.createElement('div');
+      chip.className = 'chip';
+      chip.innerHTML = '<span>' + escapeHtml(ing) + '</span>';
+      const btn = document.createElement('button');
+      btn.setAttribute('aria-label', 'Remove ' + ing);
+      btn.innerHTML = '&times;';
+      btn.onclick = () => { ingredients.splice(i,1); renderChips(); };
+      chip.appendChild(btn);
+      chipField.appendChild(chip);
+    });
+  }
+
+  function addIngredient(raw){
+    const val = raw.trim().replace(/,+$/,'').trim();
+    if(!val) return;
+    if(ingredients.some(i => i.toLowerCase() === val.toLowerCase())) return;
+    ingredients.push(val);
+    renderChips();
+  }
+
+  ingredientInput.addEventListener('keydown', (e) => {
+    if(e.key === 'Enter' || e.key === ','){
+      e.preventDefault();
+      addIngredient(ingredientInput.value);
+      ingredientInput.value = '';
+    }
+  });
+  addBtn.addEventListener('click', () => {
+    addIngredient(ingredientInput.value);
+    ingredientInput.value = '';
+    ingredientInput.focus();
+  });
+
+  function escapeHtml(str){
+    const d = document.createElement('div');
+    d.textContent = str;
+    return d.innerHTML;
+  }
+
+  function showError(msg){
+    errorMsg.textContent = msg;
+    errorMsg.style.display = 'block';
+  }
+  function clearError(){
+    errorMsg.style.display = 'none';
+  }
+
+  function setLoading(isLoading){
+    generateBtn.disabled = isLoading;
+    generateBtn.textContent = isLoading ? 'Printing…' : 'Print a recipe →';
+    printing.classList.toggle('show', isLoading);
+    if(isLoading){
+      emptyState.style.display = 'none';
+      receipt.classList.remove('show');
+    }
+  }
+
+  async function generateRecipe(){
+    clearError();
+    if(ingredients.length === 0){
+      showError('Add at least one ingredient first.');
+      return;
+    }
+
+    setLoading(true);
+
+    const prompt =
+      'You are a creative but practical home cook. Using mainly these ingredients (assume basic staples like salt, oil, pepper, water are also available): ' +
+      ingredients.join(', ') +
+      '. Invent one simple, realistic recipe. Respond with ONLY valid JSON, no markdown fences, no preamble, matching exactly this shape: ' +
+      '{"title": string, "tag": string (2-3 words, e.g. "Quick fix", "Comfort food"), "time": string (e.g. "20 min"), "servings": string (e.g. "2 servings"), ' +
+      '"ingredients": [{"name": string, "amount": string}], "steps": [string, ...] (4-7 short imperative steps), ' +
+      '"note": string (one short encouraging chef tip, under 20 words)}';
+
+    try {
+    const response = await fetch("/api/generate-recipe", {
+        method: "POST",
+
+        headers: {
+            "Content-Type": "application/json"
+        },
+
+        body: JSON.stringify({
+            ingredients: ingredients
+        })
+    });
+
+    if (!response.ok) {
+        throw new Error(
+            "Request failed with status " + response.status
+        );
+    }
+
+    const recipe = await response.json();
+
+    if (recipe.error) {
+        throw new Error(recipe.error);
+    }
+
+    renderReceipt(recipe);
+
+} catch (err) {
+
+    console.error("Recipe generation error:", err);
+
+    showError(
+        "Couldn't print that recipe. Try again in a moment."
+    );
+
+    emptyState.style.display = 'block';
+
+} finally {
+
+    setLoading(false);
+}
+}
+
+  function renderReceipt(recipe){
+    document.getElementById('rTitle').textContent = recipe.title || 'Untitled dish';
+    document.getElementById('rEyebrow').textContent = recipe.tag || "Today's special";
+    document.getElementById('rStamp').textContent = 'AI made';
+
+    const meta = document.getElementById('rMeta');
+    meta.innerHTML = '';
+    [recipe.time, recipe.servings].filter(Boolean).forEach(m => {
+      const span = document.createElement('span');
+      span.textContent = m;
+      meta.appendChild(span);
+    });
+
+    const ingList = document.getElementById('rIngredients');
+    ingList.innerHTML = '';
+    (recipe.ingredients || []).forEach(ing => {
+      const li = document.createElement('li');
+      const nameSpan = document.createElement('span');
+      nameSpan.textContent = ing.name || '';
+      const amtSpan = document.createElement('span');
+      amtSpan.textContent = ing.amount || '';
+      li.appendChild(nameSpan);
+      li.appendChild(amtSpan);
+      ingList.appendChild(li);
+    });
+
+    const stepsList = document.getElementById('rSteps');
+    stepsList.innerHTML = '';
+    (recipe.steps || []).forEach(step => {
+      const li = document.createElement('li');
+      li.textContent = step;
+      stepsList.appendChild(li);
+    });
+
+    const noteEl = document.getElementById('rNote');
+    if(recipe.note){
+      noteEl.textContent = recipe.note;
+      noteEl.style.display = 'block';
+    }else{
+      noteEl.style.display = 'none';
+    }
+
+    emptyState.style.display = 'none';
+    receipt.classList.add('show');
+  }
+
+  generateBtn.addEventListener('click', generateRecipe);
+</script>
+
+</body>
+</html>
